@@ -1,0 +1,14 @@
+{
+  "name": "bulk-rent-email",
+  "version": "1.0.0",
+  "description": "Bulk rent notice email generator with SMTP send support.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.1.4",
+    "express": "^4.18.4",
+    "nodemailer": "^6.9.5"
+  }
+}

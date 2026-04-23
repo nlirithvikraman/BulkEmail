@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Notice — Bulk Email Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2ec;
+    --surface: #fffefb;
+    --surface2: #f0ede5;
+    --ink: #1a1714;
+    --ink2: #5a524a;
+    --ink3: #9a8e83;
+    --accent: #c84b2f;
+    --accent2: #e8673e;
+    --gold: #c9952a;
+    --green: #2d7a4f;
+    --border: #ddd8ce;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+  header h1 span { color: #e8a87c; }
+  .header-meta {
+    font-size: 0.78rem;
+    color: #aaa;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── LAYOUT ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    height: calc(100vh - 64px);
+  }
+  @media(max-width: 900px) {
+    .shell { grid-template-columns: 1fr; height: auto; }
+  }
+
+  /* ── LEFT PANEL ── */
+  .left {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .panel-head h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .panel-head p { font-size: 0.78rem; color: var(--ink3); margin-top: 2px; }
+
+  .search-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--surface);
+  }
+  .search-bar input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.84rem;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    outline: none;
+    transition: border 0.2s;
+  }
+  .search-bar input:focus { border-color: var(--accent); }
+  .count-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--ink);
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  /* tenant list */
+  .tenant-list {
+    overflow-y: auto;
+    flex: 1;
+  }
+  .tenant-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .tenant-item:hover { background: var(--surface2); }
+  .tenant-item.active { background: #fef0eb; }
+  .tenant-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .tenant-info { flex: 1; min-width: 0; }
+  .tenant-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tenant-email {
+    font-size: 0.72rem;
+    color: var(--ink3);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rent-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--green);
+    background: #e8f5ee;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── RIGHT PANEL ── */
+  .right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* toolbar */
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    flex: 1;
+  }
+  .btn {
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-green {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-green:hover { background: #245f3d; }
+
+  /* email composer */
+  .composer {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* edit section */
+  .edit-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .edit-section-head {
+    background: var(--surface2);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .edit-section-head h3 {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink2);
+  }
+  .section-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+  }
+  .edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  @media(max-width: 700px) { .edit-grid { grid-template-columns: 1fr; } }
+  .field {
+    padding: 14px 18px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .field:nth-child(even) { border-right: none; }
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink3);
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 0.88rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    outline: none;
+    transition: border 0.2s;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .field-full {
+    grid-column: 1 / -1;
+    border-right: none;
+  }
+
+  /* template editor */
+  .template-area {
+    padding: 16px 18px;
+  }
+  .template-area label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink3);
+    margin-bottom: 8px;
+  }
+  .template-hint {
+    font-size: 0.75rem;
+    color: var(--ink3);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+  .template-hint span {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-right: 4px;
+    color: var(--accent);
+  }
+  textarea.template-body {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 0.87rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    resize: vertical;
+    min-height: 160px;
+    outline: none;
+    line-height: 1.6;
+    transition: border 0.2s;
+  }
+  textarea.template-body:focus { border-color: var(--accent); }
+
+  /* preview */
+  .preview-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .preview-header {
+    background: var(--surface2);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .preview-header h3 {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink2);
+  }
+  .preview-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .preview-nav button {
+    width: 26px; height: 26px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .preview-nav button:hover { background: var(--surface2); }
+  .preview-nav span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--ink3);
+  }
+  .email-preview {
+    padding: 24px 28px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+  .email-meta {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .email-meta-row {
+    display: flex;
+    gap: 6px;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+  }
+  .email-meta-row .label {
+    font-weight: 600;
+    color: var(--ink3);
+    width: 40px;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+  }
+  .email-meta-row .val { color: var(--ink); }
+  .email-body-text {
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  /* bulk export area */
+  .export-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .export-inner {
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .export-info h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+  }
+  .export-info p { font-size: 0.8rem; color: var(--ink3); margin-top: 2px; }
+  .export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 12px;
+    max-width: 680px;
+    width: 94vw;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-head {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h2 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    font-size: 1.3rem; color: var(--ink3); line-height: 1;
+  }
+  .modal-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+  .modal-body pre {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    max-height: 48vh;
+    overflow-y: auto;
+  }
+  .modal-foot {
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏠 Rent Notice <span>Mailer</span></h1>
+  <span class="header-meta">500 tenants loaded · bulk email generator</span>
+</header>
+
+<div class="shell">
+  <!-- LEFT: tenant list -->
+  <div class="left">
+    <div class="panel-head">
+      <h2>Tenant Directory</h2>
+      <p>Click any tenant to preview their email</p>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search name or email…" oninput="filterList()">
+      <span class="count-badge" id="countBadge">500</span>
+    </div>
+    <div class="tenant-list" id="tenantList"></div>
+  </div>
+
+  <!-- RIGHT: composer + preview -->
+  <div class="right">
+    <div class="toolbar">
+      <h2>Email Composer</h2>
+      <button class="btn btn-outline" onclick="resetTemplate()">↺ Reset Template</button>
+      <button class="btn btn-primary" onclick="sendBulkEmail()">✉️ Send Bulk Email</button>
+      <button class="btn btn-primary" onclick="openBulkPreview()">👁 Preview All</button>
+      <button class="btn btn-green" onclick="downloadAll()">⬇ Download CSV</button>
+    </div>
+
+    <div class="composer">
+
+      <!-- Company / sender info -->
+      <div class="edit-section">
+        <div class="edit-section-head">
+          <div class="section-icon">①</div>
+          <h3>Company &amp; Sender Details</h3>
+        </div>
+        <div class="edit-grid">
+          <div class="field">
+            <label>Company / Property Name</label>
+            <input id="companyName" value="Sunrise Properties Ltd." oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Sender Name</label>
+            <input id="senderName" value="Mr. Rajesh Menon" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Contact Email</label>
+            <input id="contactEmail" value="accounts@sunriseproperties.in" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Contact Phone</label>
+            <input id="contactPhone" value="+91 98400 00000" oninput="refreshPreview()">
+          </div>
+          <div class="field field-full">
+            <label>Email Subject</label>
+            <input id="emailSubject" value="Rent Payment Notice — {{month}} {{year}}" oninput="refreshPreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Rent details -->
+      <div class="edit-section">
+        <div class="edit-section-head">
+          <div class="section-icon">②</div>
+          <h3>Rent Period &amp; Due Date</h3>
+        </div>
+        <div class="edit-grid">
+          <div class="field">
+            <label>Month</label>
+            <input id="rentMonth" value="April" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Year</label>
+            <input id="rentYear" value="2026" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Due Date</label>
+            <input id="dueDate" value="15 April 2026" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>Late Fee (if any)</label>
+            <input id="lateFee" value="₹500 per day after due date" oninput="refreshPreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Template -->
+      <div class="edit-section">
+        <div class="edit-section-head">
+          <div class="section-icon">③</div>
+          <h3>Email Body Template</h3>
+        </div>
+        <div class="template-area">
+          <div class="template-hint">
+            Use placeholders: <span>{{name}}</span> <span>{{rent}}</span> <span>{{email}}</span> <span>{{month}}</span> <span>{{year}}</span> <span>{{dueDate}}</span> <span>{{lateFee}}</span> <span>{{company}}</span> <span>{{sender}}</span> <span>{{phone}}</span> <span>{{contactEmail}}</span>
+          </div>
+          <textarea class="template-body" id="emailTemplate" oninput="refreshPreview()">Dear {{name}},
+
+We hope this message finds you well.
+
+This is a friendly reminder that your rent payment for the month of {{month}} {{year}} is due.
+
+  Amount Due: ₹{{rent}}
+  Due Date:   {{dueDate}}
+  Late Fee:   {{lateFee}}
+
+Please ensure timely payment to avoid any inconvenience. You may transfer the amount to our designated bank account or pay at our office.
+
+For any queries regarding your payment or tenancy, please feel free to reach us:
+  📧 {{contactEmail}}
+  📞 {{phone}}
+
+Thank you for being a valued tenant with {{company}}.
+
+Warm regards,
+{{sender}}
+{{company}}</textarea>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-wrap">
+        <div class="preview-header">
+          <h3>Live Preview</h3>
+          <div class="preview-nav">
+            <button onclick="prevTenant()">‹</button>
+            <span id="previewLabel">Tenant 1 of 500</span>
+            <button onclick="nextTenant()">›</button>
+          </div>
+        </div>
+        <div class="email-preview">
+          <div class="email-meta">
+            <div class="email-meta-row"><span class="label">TO</span><span class="val" id="pvTo">—</span></div>
+            <div class="email-meta-row"><span class="label">SUB</span><span class="val" id="pvSubject">—</span></div>
+          </div>
+          <div class="email-body-text" id="pvBody">—</div>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div class="export-section">
+        <div class="export-inner">
+          <div class="export-info">
+            <h3>Bulk Export</h3>
+            <p>Download all 500 personalised emails as a CSV (To, Subject, Body)</p>
+          </div>
+          <div class="export-actions">
+            <button class="btn btn-outline" onclick="openBulkPreview()">Preview All Emails</button>
+            <button class="btn btn-green" onclick="downloadAll()">⬇ Download CSV</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Preview Modal -->
+<div class="modal-overlay" id="bulkModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>All 500 Emails Preview</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <pre id="bulkPreviewContent"></pre>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+      <button class="btn btn-green" onclick="downloadAll()">⬇ Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TENANTS = [{"Name":"Rahul Reddy","Email":"rahul.reddy0@example.com","Rent Amount":"9421"},{"Name":"Amit Sharma","Email":"amit.sharma1@example.com","Rent Amount":"10213"},{"Name":"Suresh Nair","Email":"suresh.nair2@example.com","Rent Amount":"17230"},{"Name":"Rahul Kapoor","Email":"rahul.kapoor3@example.com","Rent Amount":"13580"},{"Name":"Varun Reddy","Email":"varun.reddy4@example.com","Rent Amount":"14331"},{"Name":"Neha Mehta","Email":"neha.mehta5@example.com","Rent Amount":"27986"},{"Name":"Rahul Nair","Email":"rahul.nair6@example.com","Rent Amount":"13168"},{"Name":"Manoj Verma","Email":"manoj.verma7@example.com","Rent Amount":"15853"},{"Name":"Rahul Mehta","Email":"rahul.mehta8@example.com","Rent Amount":"29275"},{"Name":"Amit Das","Email":"amit.das9@example.com","Rent Amount":"23740"},{"Name":"Varun Das","Email":"varun.das10@example.com","Rent Amount":"20830"},{"Name":"Suresh Chopra","Email":"suresh.chopra11@example.com","Rent Amount":"22394"},{"Name":"Karthik Gupta","Email":"karthik.gupta12@example.com","Rent Amount":"22979"},{"Name":"Karthik Iyer","Email":"karthik.iyer13@example.com","Rent Amount":"8019"},{"Name":"Amit Pillai","Email":"amit.pillai14@example.com","Rent Amount":"13644"},{"Name":"Kavya Iyer","Email":"kavya.iyer15@example.com","Rent Amount":"26075"},{"Name":"Deepa Patel","Email":"deepa.patel16@example.com","Rent Amount":"25146"},{"Name":"Nikhil Verma","Email":"nikhil.verma17@example.com","Rent Amount":"13217"},{"Name":"Vikram Verma","Email":"vikram.verma18@example.com","Rent Amount":"12547"},{"Name":"Amit Patel","Email":"amit.patel19@example.com","Rent Amount":"24367"},{"Name":"Arjun Agarwal","Email":"arjun.agarwal20@example.com","Rent Amount":"29333"},{"Name":"Deepa Jain","Email":"deepa.jain21@example.com","Rent Amount":"21253"},{"Name":"Nikhil Pillai","Email":"nikhil.pillai22@example.com","Rent Amount":"15225"},{"Name":"Pooja Jain","Email":"pooja.jain23@example.com","Rent Amount":"11989"},{"Name":"Sneha Iyer","Email":"sneha.iyer24@example.com","Rent Amount":"25930"},{"Name":"Amit Chopra","Email":"amit.chopra25@example.com","Rent Amount":"13300"},{"Name":"Rohan Verma","Email":"rohan.verma26@example.com","Rent Amount":"25668"},{"Name":"Meera Yadav","Email":"meera.yadav27@example.com","Rent Amount":"26141"},{"Name":"Rahul Nair","Email":"rahul.nair28@example.com","Rent Amount":"8847"},{"Name":"Suresh Bansal","Email":"suresh.bansal29@example.com","Rent Amount":"8957"},{"Name":"Karthik Gupta","Email":"karthik.gupta30@example.com","Rent Amount":"28162"},{"Name":"Meera Iyer","Email":"meera.iyer31@example.com","Rent Amount":"10139"},{"Name":"Arjun Reddy","Email":"arjun.reddy32@example.com","Rent Amount":"27749"},{"Name":"Deepa Gupta","Email":"deepa.gupta33@example.com","Rent Amount":"11281"},{"Name":"Manoj Jain","Email":"manoj.jain34@example.com","Rent Amount":"20066"},{"Name":"Vikram Yadav","Email":"vikram.yadav35@example.com","Rent Amount":"15701"},{"Name":"Arjun Kumar","Email":"arjun.kumar36@example.com","Rent Amount":"27539"},{"Name":"Priya Sharma","Email":"priya.sharma37@example.com","Rent Amount":"13510"},{"Name":"Varun Bansal","Email":"varun.bansal38@example.com","Rent Amount":"15948"},{"Name":"Sneha Reddy","Email":"sneha.reddy39@example.com","Rent Amount":"27060"},{"Name":"Neha Singh","Email":"neha.singh40@example.com","Rent Amount":"14936"},{"Name":"Amit Pillai","Email":"amit.pillai41@example.com","Rent Amount":"14678"},{"Name":"Manoj Chopra","Email":"manoj.chopra42@example.com","Rent Amount":"10547"},{"Name":"Amit Sharma","Email":"amit.sharma43@example.com","Rent Amount":"18416"},{"Name":"Manoj Sharma","Email":"manoj.sharma44@example.com","Rent Amount":"20525"},{"Name":"Vikram Kapoor","Email":"vikram.kapoor45@example.com","Rent Amount":"13210"},{"Name":"Meera Patel","Email":"meera.patel46@example.com","Rent Amount":"8158"},{"Name":"Rohan Yadav","Email":"rohan.yadav47@example.com","Rent Amount":"22397"},{"Name":"Neha Singh","Email":"neha.singh48@example.com","Rent Amount":"10692"},{"Name":"Rahul Kapoor","Email":"rahul.kapoor49@example.com","Rent Amount":"28417"},{"Name":"Nikhil Sharma","Email":"nikhil.sharma50@example.com","Rent Amount":"17234"},{"Name":"Amit Jain","Email":"amit.jain51@example.com","Rent Amount":"24659"},{"Name":"Manoj Sharma","Email":"manoj.sharma52@example.com","Rent Amount":"18577"},{"Name":"Karthik Nair","Email":"karthik.nair53@example.com","Rent Amount":"24709"},{"Name":"Nikhil Mehta","Email":"nikhil.mehta54@example.com","Rent Amount":"15112"},{"Name":"Isha Mehta","Email":"isha.mehta55@example.com","Rent Amount":"21718"},{"Name":"Suresh Singh","Email":"suresh.singh56@example.com","Rent Amount":"12230"},{"Name":"Isha Kapoor","Email":"isha.kapoor57@example.com","Rent Amount":"14105"},{"Name":"Kavya Mishra","Email":"kavya.mishra58@example.com","Rent Amount":"16013"},{"Name":"Meera Singh","Email":"meera.singh59@example.com","Rent Amount":"24898"},{"Name":"Isha Agarwal","Email":"isha.agarwal60@example.com","Rent Amount":"11351"},{"Name":"Karthik Mishra","Email":"karthik.mishra61@example.com","Rent Amount":"18451"},{"Name":"Karthik Kumar","Email":"karthik.kumar62@example.com","Rent Amount":"9622"},{"Name":"Kavya Sharma","Email":"kavya.sharma63@example.com","Rent Amount":"16806"},{"Name":"Pooja Mehta","Email":"pooja.mehta64@example.com","Rent Amount":"29777"},{"Name":"Deepa Gupta","Email":"deepa.gupta65@example.com","Rent Amount":"15634"},{"Name":"Isha Jain","Email":"isha.jain66@example.com","Rent Amount":"27178"},{"Name":"Neha Mehta","Email":"neha.mehta67@example.com","Rent Amount":"25056"},{"Name":"Amit Jain","Email":"amit.jain68@example.com","Rent Amount":"25003"},{"Name":"Rohan Singh","Email":"rohan.singh69@example.com","Rent Amount":"18552"},{"Name":"Suresh Gupta","Email":"suresh.gupta70@example.com","Rent Amount":"13893"},{"Name":"Meera Bansal","Email":"meera.bansal71@example.com","Rent Amount":"26678"},{"Name":"Anjali Iyer","Email":"anjali.iyer72@example.com","Rent Amount":"17375"},{"Name":"Suresh Mehta","Email":"suresh.mehta73@example.com","Rent Amount":"29623"},{"Name":"Pooja Gupta","Email":"pooja.gupta74@example.com","Rent Amount":"27517"},{"Name":"Rahul Pillai","Email":"rahul.pillai75@example.com","Rent Amount":"29645"},{"Name":"Manoj Yadav","Email":"manoj.yadav76@example.com","Rent Amount":"11229"},{"Name":"Rohan Patel","Email":"rohan.patel77@example.com","Rent Amount":"17940"},{"Name":"Arjun Jain","Email":"arjun.jain78@example.com","Rent Amount":"28813"},{"Name":"Varun Singh","Email":"varun.singh79@example.com","Rent Amount":"8151"},{"Name":"Manoj Nair","Email":"manoj.nair80@example.com","Rent Amount":"24698"},{"Name":"Rahul Das","Email":"rahul.das81@example.com","Rent Amount":"20557"},{"Name":"Deepa Mishra","Email":"deepa.mishra82@example.com","Rent Amount":"25755"},{"Name":"Isha Singh","Email":"isha.singh83@example.com","Rent Amount":"20698"},{"Name":"Divya Reddy","Email":"divya.reddy84@example.com","Rent Amount":"20807"},{"Name":"Priya Chopra","Email":"priya.chopra85@example.com","Rent Amount":"29515"},{"Name":"Manoj Patel","Email":"manoj.patel86@example.com","Rent Amount":"25841"},{"Name":"Arjun Sharma","Email":"arjun.sharma87@example.com","Rent Amount":"27762"},{"Name":"Kavya Bansal","Email":"kavya.bansal88@example.com","Rent Amount":"10980"},{"Name":"Pooja Mehta","Email":"pooja.mehta89@example.com","Rent Amount":"14159"},{"Name":"Pooja Gupta","Email":"pooja.gupta90@example.com","Rent Amount":"23857"},{"Name":"Neha Iyer","Email":"neha.iyer91@example.com","Rent Amount":"18002"},{"Name":"Priya Yadav","Email":"priya.yadav92@example.com","Rent Amount":"20591"},{"Name":"Rahul Kumar","Email":"rahul.kumar93@example.com","Rent Amount":"27505"},{"Name":"Nikhil Sharma","Email":"nikhil.sharma94@example.com","Rent Amount":"14068"},{"Name":"Vikram Patel","Email":"vikram.patel95@example.com","Rent Amount":"25745"},{"Name":"Neha Das","Email":"neha.das96@example.com","Rent Amount":"14793"},{"Name":"Nikhil Gupta","Email":"nikhil.gupta97@example.com","Rent Amount":"20567"},{"Name":"Rahul Agarwal","Email":"rahul.agarwal98@example.com","Rent Amount":"13695"},{"Name":"Varun Mehta","Email":"varun.mehta99@example.com","Rent Amount":"10450"},{"Name":"Varun Nair","Email":"varun.nair100@example.com","Rent Amount":"19915"},{"Name":"Pooja Sharma","Email":"pooja.sharma101@example.com","Rent Amount":"27691"},{"Name":"Nikhil Verma","Email":"nikhil.verma102@example.com","Rent Amount":"21230"},{"Name":"Karthik Mehta","Email":"karthik.mehta103@example.com","Rent Amount":"18901"},{"Name":"Meera Mishra","Email":"meera.mishra104@example.com","Rent Amount":"27820"},{"Name":"Priya Mehta","Email":"priya.mehta105@example.com","Rent Amount":"14418"},{"Name":"Vikram Kapoor","Email":"vikram.kapoor106@example.com","Rent Amount":"12796"},{"Name":"Nikhil Agarwal","Email":"nikhil.agarwal107@example.com","Rent Amount":"28030"},{"Name":"Divya Bansal","Email":"divya.bansal108@example.com","Rent Amount":"9013"},{"Name":"Divya Patel","Email":"divya.patel109@example.com","Rent Amount":"18386"},{"Name":"Amit Das","Email":"amit.das110@example.com","Rent Amount":"12665"},{"Name":"Karthik Mishra","Email":"karthik.mishra111@example.com","Rent Amount":"8893"},{"Name":"Anjali Jain","Email":"anjali.jain112@example.com","Rent Amount":"19254"},{"Name":"Vikram Reddy","Email":"vikram.reddy113@example.com","Rent Amount":"26766"},{"Name":"Meera Jain","Email":"meera.jain114@example.com","Rent Amount":"25280"},{"Name":"Amit Mehta","Email":"amit.mehta115@example.com","Rent Amount":"28108"},{"Name":"Amit Mishra","Email":"amit.mishra116@example.com","Rent Amount":"16431"},{"Name":"Karthik Mishra","Email":"karthik.mishra117@example.com","Rent Amount":"26564"},{"Name":"Vikram Kumar","Email":"vikram.kumar118@example.com","Rent Amount":"10184"},{"Name":"Meera Bansal","Email":"meera.bansal119@example.com","Rent Amount":"20644"},{"Name":"Divya Pillai","Email":"divya.pillai120@example.com","Rent Amount":"15249"},{"Name":"Anjali Yadav","Email":"anjali.yadav121@example.com","Rent Amount":"24201"},{"Name":"Karthik Jain","Email":"karthik.jain122@example.com","Rent Amount":"21620"},{"Name":"Vikram Kapoor","Email":"vikram.kapoor123@example.com","Rent Amount":"9313"},{"Name":"Sneha Yadav","Email":"sneha.yadav124@example.com","Rent Amount":"10569"},{"Name":"Rahul Bansal","Email":"rahul.bansal125@example.com","Rent Amount":"17505"},{"Name":"Vikram Pillai","Email":"vikram.pillai126@example.com","Rent Amount":"19380"},{"Name":"Rahul Mishra","Email":"rahul.mishra127@example.com","Rent Amount":"20534"},{"Name":"Kavya Iyer","Email":"kavya.iyer128@example.com","Rent Amount":"22046"},{"Name":"Suresh Mehta","Email":"suresh.mehta129@example.com","Rent Amount":"23959"},{"Name":"Arjun Kumar","Email":"arjun.kumar130@example.com","Rent Amount":"12189"},{"Name":"Vikram Singh","Email":"vikram.singh131@example.com","Rent Amount":"13708"},{"Name":"Arjun Chopra","Email":"arjun.chopra132@example.com","Rent Amount":"10472"},{"Name":"Divya Bansal","Email":"divya.bansal133@example.com","Rent Amount":"29024"},{"Name":"Rahul Mishra","Email":"rahul.mishra134@example.com","Rent Amount":"28892"},{"Name":"Pooja Reddy","Email":"pooja.reddy135@example.com","Rent Amount":"26264"},{"Name":"Isha Pillai","Email":"isha.pillai136@example.com","Rent Amount":"29594"},{"Name":"Divya Sharma","Email":"divya.sharma137@example.com","Rent Amount":"12383"},{"Name":"Arjun Gupta","Email":"arjun.gupta138@example.com","Rent Amount":"20380"},{"Name":"Rohan Singh","Email":"rohan.singh139@example.com","Rent Amount":"24631"},{"Name":"Neha Chopra","Email":"neha.chopra140@example.com","Rent Amount":"8683"},{"Name":"Manoj Joshi","Email":"manoj.joshi141@example.com","Rent Amount":"12466"},{"Name":"Manoj Jain","Email":"manoj.jain142@example.com","Rent Amount":"24058"},{"Name":"Karthik Nair","Email":"karthik.nair143@example.com","Rent Amount":"15579"},{"Name":"Manoj Bansal","Email":"manoj.bansal144@example.com","Rent Amount":"12824"},{"Name":"Manoj Sharma","Email":"manoj.sharma145@example.com","Rent Amount":"26360"},{"Name":"Varun Mishra","Email":"varun.mishra146@example.com","Rent Amount":"17672"},{"Name":"Amit Pillai","Email":"amit.pillai147@example.com","Rent Amount":"13071"},{"Name":"Kavya Pillai","Email":"kavya.pillai148@example.com","Rent Amount":"13459"},{"Name":"Karthik Mishra","Email":"karthik.mishra149@example.com","Rent Amount":"23365"},{"Name":"Deepa Singh","Email":"deepa.singh150@example.com","Rent Amount":"22346"},{"Name":"Kavya Das","Email":"kavya.das151@example.com","Rent Amount":"22613"},{"Name":"Deepa Nair","Email":"deepa.nair152@example.com","Rent Amount":"27022"},{"Name":"Rohan Pillai","Email":"rohan.pillai153@example.com","Rent Amount":"25979"},{"Name":"Amit Yadav","Email":"amit.yadav154@example.com","Rent Amount":"24642"},{"Name":"Kavya Bansal","Email":"kavya.bansal155@example.com","Rent Amount":"14170"},{"Name":"Manoj Chopra","Email":"manoj.chopra156@example.com","Rent Amount":"10824"},{"Name":"Neha Yadav","Email":"neha.yadav157@example.com","Rent Amount":"16200"},{"Name":"Anjali Das","Email":"anjali.das158@example.com","Rent Amount":"19303"},{"Name":"Divya Bansal","Email":"divya.bansal159@example.com","Rent Amount":"27848"},{"Name":"Kavya Agarwal","Email":"kavya.agarwal160@example.com","Rent Amount":"11660"},{"Name":"Meera Verma","Email":"meera.verma161@example.com","Rent Amount":"29869"},{"Name":"Deepa Joshi","Email":"deepa.joshi162@example.com","Rent Amount":"10741"},{"Name":"Anjali Iyer","Email":"anjali.iyer163@example.com","Rent Amount":"27477"},{"Name":"Vikram Bansal","Email":"vikram.bansal164@example.com","Rent Amount":"9740"},{"Name":"Anjali Mehta","Email":"anjali.mehta165@example.com","Rent Amount":"25882"},{"Name":"Sneha Jain","Email":"sneha.jain166@example.com","Rent Amount":"29805"},{"Name":"Varun Bansal","Email":"varun.bansal167@example.com","Rent Amount":"16651"},{"Name":"Meera Gupta","Email":"meera.gupta168@example.com","Rent Amount":"25034"},{"Name":"Suresh Mishra","Email":"suresh.mishra169@example.com","Rent Amount":"28194"},{"Name":"Arjun Iyer","Email":"arjun.iyer170@example.com","Rent Amount":"26031"},{"Name":"Vikram Joshi","Email":"vikram.joshi171@example.com","Rent Amount":"18385"},{"Name":"Rohan Pillai","Email":"rohan.pillai172@example.com","Rent Amount":"28078"},{"Name":"Neha Gupta","Email":"neha.gupta173@example.com","Rent Amount":"21416"},{"Name":"Rahul Agarwal","Email":"rahul.agarwal174@example.com","Rent Amount":"10909"},{"Name":"Kavya Kumar","Email":"kavya.kumar175@example.com","Rent Amount":"17338"},{"Name":"Suresh Sharma","Email":"suresh.sharma176@example.com","Rent Amount":"16255"},{"Name":"Arjun Singh","Email":"arjun.singh177@example.com","Rent Amount":"19946"},{"Name":"Meera Reddy","Email":"meera.reddy178@example.com","Rent Amount":"19626"},{"Name":"Arjun Gupta","Email":"arjun.gupta179@example.com","Rent Amount":"15783"},{"Name":"Deepa Kapoor","Email":"deepa.kapoor180@example.com","Rent Amount":"15642"},{"Name":"Rahul Bansal","Email":"rahul.bansal181@example.com","Rent Amount":"16943"},{"Name":"Arjun Agarwal","Email":"arjun.agarwal182@example.com","Rent Amount":"26528"},{"Name":"Rahul Yadav","Email":"rahul.yadav183@example.com","Rent Amount":"19679"},{"Name":"Arjun Reddy","Email":"arjun.reddy184@example.com","Rent Amount":"18133"},{"Name":"Deepa Verma","Email":"deepa.verma185@example.com","Rent Amount":"18897"},{"Name":"Neha Das","Email":"neha.das186@example.com","Rent Amount":"12388"},{"Name":"Kavya Chopra","Email":"kavya.chopra187@example.com","Rent Amount":"26834"},{"Name":"Suresh Singh","Email":"suresh.singh188@example.com","Rent Amount":"14747"},{"Name":"Priya Nair","Email":"priya.nair189@example.com","Rent Amount":"26140"},{"Name":"Rahul Singh","Email":"rahul.singh190@example.com","Rent Amount":"13689"},{"Name":"Rahul Mehta","Email":"rahul.mehta191@example.com","Rent Amount":"26104"},{"Name":"Divya Agarwal","Email":"divya.agarwal192@example.com","Rent Amount":"22696"},{"Name":"Divya Pillai","Email":"divya.pillai193@example.com","Rent Amount":"8171"},{"Name":"Rohan Das","Email":"rohan.das194@example.com","Rent Amount":"11446"},{"Name":"Kavya Bansal","Email":"kavya.bansal195@example.com","Rent Amount":"19918"},{"Name":"Divya Jain","Email":"divya.jain196@example.com","Rent Amount":"13302"},{"Name":"Varun Agarwal","Email":"varun.agarwal197@example.com","Rent Amount":"8611"},{"Name":"Suresh Kumar","Email":"suresh.kumar198@example.com","Rent Amount":"23663"},{"Name":"Karthik Verma","Email":"karthik.verma199@example.com","Rent Amount":"13849"},{"Name":"Rahul Nair","Email":"rahul.nair200@example.com","Rent Amount":"10593"},{"Name":"Nikhil Jain","Email":"nikhil.jain201@example.com","Rent Amount":"23279"},{"Name":"Sneha Yadav","Email":"sneha.yadav202@example.com","Rent Amount":"9280"},{"Name":"Deepa Joshi","Email":"deepa.joshi203@example.com","Rent Amount":"29648"},{"Name":"Varun Mishra","Email":"varun.mishra204@example.com","Rent Amount":"21388"},{"Name":"Isha Das","Email":"isha.das205@example.com","Rent Amount":"29724"},{"Name":"Meera Pillai","Email":"meera.pillai206@example.com","Rent Amount":"25557"},{"Name":"Rahul Joshi","Email":"rahul.joshi207@example.com","Rent Amount":"12358"},{"Name":"Rohan Mishra","Email":"rohan.mishra208@example.com","Rent Amount":"8577"},{"Name":"Manoj Jain","Email":"manoj.jain209@example.com","Rent Amount":"17236"},{"Name":"Vikram Mehta","Email":"vikram.mehta210@example.com","Rent Amount":"23125"},{"Name":"Vikram Agarwal","Email":"vikram.agarwal211@example.com","Rent Amount":"14451"},{"Name":"Anjali Verma","Email":"anjali.verma212@example.com","Rent Amount":"19818"},{"Name":"Isha Singh","Email":"isha.singh213@example.com","Rent Amount":"18649"},{"Name":"Sneha Gupta","Email":"sneha.gupta214@example.com","Rent Amount":"20299"},{"Name":"Kavya Chopra","Email":"kavya.chopra215@example.com","Rent Amount":"28384"},{"Name":"Rahul Sharma","Email":"rahul.sharma216@example.com","Rent Amount":"10086"},{"Name":"Divya Kumar","Email":"divya.kumar217@example.com","Rent Amount":"11770"},{"Name":"Kavya Iyer","Email":"kavya.iyer218@example.com","Rent Amount":"10713"},{"Name":"Deepa Chopra","Email":"deepa.chopra219@example.com","Rent Amount":"12755"},{"Name":"Priya Mishra","Email":"priya.mishra220@example.com","Rent Amount":"14734"},{"Name":"Deepa Yadav","Email":"deepa.yadav221@example.com","Rent Amount":"20277"},{"Name":"Pooja Pillai","Email":"pooja.pillai222@example.com","Rent Amount":"27693"},{"Name":"Manoj Mishra","Email":"manoj.mishra223@example.com","Rent Amount":"20006"},{"Name":"Isha Mehta","Email":"isha.mehta224@example.com","Rent Amount":"29259"},{"Name":"Divya Agarwal","Email":"divya.agarwal225@example.com","Rent Amount":"16490"},{"Name":"Pooja Nair","Email":"pooja.nair226@example.com","Rent Amount":"22340"},{"Name":"Amit Sharma","Email":"amit.sharma227@example.com","Rent Amount":"25626"},{"Name":"Deepa Kapoor","Email":"deepa.kapoor228@example.com","Rent Amount":"29836"},{"Name":"Sneha Mishra","Email":"sneha.mishra229@example.com","Rent Amount":"8359"},{"Name":"Meera Chopra","Email":"meera.chopra230@example.com","Rent Amount":"8690"},{"Name":"Sneha Pillai","Email":"sneha.pillai231@example.com","Rent Amount":"28397"},{"Name":"Nikhil Verma","Email":"nikhil.verma232@example.com","Rent Amount":"29013"},{"Name":"Deepa Verma","Email":"deepa.verma233@example.com","Rent Amount":"8519"},{"Name":"Varun Nair","Email":"varun.nair234@example.com","Rent Amount":"17227"},{"Name":"Meera Yadav","Email":"meera.yadav235@example.com","Rent Amount":"12707"},{"Name":"Divya Kapoor","Email":"divya.kapoor236@example.com","Rent Amount":"11830"},{"Name":"Karthik Gupta","Email":"karthik.gupta237@example.com","Rent Amount":"9247"},{"Name":"Amit Joshi","Email":"amit.joshi238@example.com","Rent Amount":"13672"},{"Name":"Karthik Reddy","Email":"karthik.reddy239@example.com","Rent Amount":"25835"},{"Name":"Sneha Kumar","Email":"sneha.kumar240@example.com","Rent Amount":"12498"},{"Name":"Manoj Agarwal","Email":"manoj.agarwal241@example.com","Rent Amount":"22873"},{"Name":"Rohan Kapoor","Email":"rohan.kapoor242@example.com","Rent Amount":"23840"},{"Name":"Priya Agarwal","Email":"priya.agarwal243@example.com","Rent Amount":"27963"},{"Name":"Rohan Singh","Email":"rohan.singh244@example.com","Rent Amount":"9294"},{"Name":"Priya Joshi","Email":"priya.joshi245@example.com","Rent Amount":"14878"},{"Name":"Kavya Agarwal","Email":"kavya.agarwal246@example.com","Rent Amount":"11008"},{"Name":"Rahul Jain","Email":"rahul.jain247@example.com","Rent Amount":"28689"},{"Name":"Priya Verma","Email":"priya.verma248@example.com","Rent Amount":"16312"},{"Name":"Divya Joshi","Email":"divya.joshi249@example.com","Rent Amount":"28790"},{"Name":"Manoj Nair","Email":"manoj.nair250@example.com","Rent Amount":"14580"},{"Name":"Neha Patel","Email":"neha.patel251@example.com","Rent Amount":"26100"},{"Name":"Kavya Agarwal","Email":"kavya.agarwal252@example.com","Rent Amount":"18882"},{"Name":"Rohan Patel","Email":"rohan.patel253@example.com","Rent Amount":"14472"},{"Name":"Vikram Gupta","Email":"vikram.gupta254@example.com","Rent Amount":"9744"},{"Name":"Isha Agarwal","Email":"isha.agarwal255@example.com","Rent Amount":"20550"},{"Name":"Arjun Reddy","Email":"arjun.reddy256@example.com","Rent Amount":"11469"},{"Name":"Sneha Reddy","Email":"sneha.reddy257@example.com","Rent Amount":"17476"},{"Name":"Rohan Joshi","Email":"rohan.joshi258@example.com","Rent Amount":"20055"},{"Name":"Rohan Agarwal","Email":"rohan.agarwal259@example.com","Rent Amount":"20066"},{"Name":"Sneha Singh","Email":"sneha.singh260@example.com","Rent Amount":"15654"},{"Name":"Vikram Yadav","Email":"vikram.yadav261@example.com","Rent Amount":"17880"},{"Name":"Varun Joshi","Email":"varun.joshi262@example.com","Rent Amount":"29375"},{"Name":"Amit Joshi","Email":"amit.joshi263@example.com","Rent Amount":"29191"},{"Name":"Deepa Gupta","Email":"deepa.gupta264@example.com","Rent Amount":"9285"},{"Name":"Arjun Iyer","Email":"arjun.iyer265@example.com","Rent Amount":"19954"},{"Name":"Pooja Kumar","Email":"pooja.kumar266@example.com","Rent Amount":"22491"},{"Name":"Amit Yadav","Email":"amit.yadav267@example.com","Rent Amount":"10359"},{"Name":"Karthik Singh","Email":"karthik.singh268@example.com","Rent Amount":"10143"},{"Name":"Deepa Gupta","Email":"deepa.gupta269@example.com","Rent Amount":"12915"},{"Name":"Sneha Kumar","Email":"sneha.kumar270@example.com","Rent Amount":"12766"},{"Name":"Rahul Bansal","Email":"rahul.bansal271@example.com","Rent Amount":"16467"},{"Name":"Vikram Mishra","Email":"vikram.mishra272@example.com","Rent Amount":"22236"},{"Name":"Nikhil Jain","Email":"nikhil.jain273@example.com","Rent Amount":"9269"},{"Name":"Meera Verma","Email":"meera.verma274@example.com","Rent Amount":"11912"},{"Name":"Kavya Patel","Email":"kavya.patel275@example.com","Rent Amount":"21127"},{"Name":"Karthik Kapoor","Email":"karthik.kapoor276@example.com","Rent Amount":"18226"},{"Name":"Deepa Jain","Email":"deepa.jain277@example.com","Rent Amount":"18530"},{"Name":"Divya Agarwal","Email":"divya.agarwal278@example.com","Rent Amount":"22814"},{"Name":"Isha Chopra","Email":"isha.chopra279@example.com","Rent Amount":"25352"},{"Name":"Arjun Das","Email":"arjun.das280@example.com","Rent Amount":"12205"},{"Name":"Deepa Kapoor","Email":"deepa.kapoor281@example.com","Rent Amount":"11783"},{"Name":"Vikram Iyer","Email":"vikram.iyer282@example.com","Rent Amount":"24322"},{"Name":"Suresh Chopra","Email":"suresh.chopra283@example.com","Rent Amount":"23010"},{"Name":"Priya Verma","Email":"priya.verma284@example.com","Rent Amount":"21125"},{"Name":"Rohan Reddy","Email":"rohan.reddy285@example.com","Rent Amount":"21541"},{"Name":"Kavya Singh","Email":"kavya.singh286@example.com","Rent Amount":"15913"},{"Name":"Varun Nair","Email":"varun.nair287@example.com","Rent Amount":"9648"},{"Name":"Suresh Sharma","Email":"suresh.sharma288@example.com","Rent Amount":"11283"},{"Name":"Kavya Patel","Email":"kavya.patel289@example.com","Rent Amount":"12856"},{"Name":"Amit Mehta","Email":"amit.mehta290@example.com","Rent Amount":"15856"},{"Name":"Sneha Mishra","Email":"sneha.mishra291@example.com","Rent Amount":"18586"},{"Name":"Suresh Kumar","Email":"suresh.kumar292@example.com","Rent Amount":"17398"},{"Name":"Vikram Kumar","Email":"vikram.kumar293@example.com","Rent Amount":"23057"},{"Name":"Suresh Reddy","Email":"suresh.reddy294@example.com","Rent Amount":"13789"},{"Name":"Suresh Iyer","Email":"suresh.iyer295@example.com","Rent Amount":"17317"},{"Name":"Arjun Mehta","Email":"arjun.mehta296@example.com","Rent Amount":"21624"},{"Name":"Neha Jain","Email":"neha.jain297@example.com","Rent Amount":"25611"},{"Name":"Kavya Gupta","Email":"kavya.gupta298@example.com","Rent Amount":"20176"},{"Name":"Kavya Jain","Email":"kavya.jain299@example.com","Rent Amount":"23869"},{"Name":"Pooja Jain","Email":"pooja.jain300@example.com","Rent Amount":"23719"},{"Name":"Anjali Iyer","Email":"anjali.iyer301@example.com","Rent Amount":"19993"},{"Name":"Divya Reddy","Email":"divya.reddy302@example.com","Rent Amount":"20428"},{"Name":"Amit Singh","Email":"amit.singh303@example.com","Rent Amount":"11714"},{"Name":"Rohan Singh","Email":"rohan.singh304@example.com","Rent Amount":"23267"},{"Name":"Suresh Jain","Email":"suresh.jain305@example.com","Rent Amount":"27885"},{"Name":"Isha Kapoor","Email":"isha.kapoor306@example.com","Rent Amount":"13379"},{"Name":"Nikhil Joshi","Email":"nikhil.joshi307@example.com","Rent Amount":"16060"},{"Name":"Varun Pillai","Email":"varun.pillai308@example.com","Rent Amount":"20910"},{"Name":"Rohan Verma","Email":"rohan.verma309@example.com","Rent Amount":"22373"},{"Name":"Meera Joshi","Email":"meera.joshi310@example.com","Rent Amount":"29326"},{"Name":"Rahul Bansal","Email":"rahul.bansal311@example.com","Rent Amount":"22057"},{"Name":"Manoj Patel","Email":"manoj.patel312@example.com","Rent Amount":"20514"},{"Name":"Meera Chopra","Email":"meera.chopra313@example.com","Rent Amount":"20029"},{"Name":"Suresh Sharma","Email":"suresh.sharma314@example.com","Rent Amount":"19651"},{"Name":"Manoj Reddy","Email":"manoj.reddy315@example.com","Rent Amount":"8753"},{"Name":"Deepa Iyer","Email":"deepa.iyer316@example.com","Rent Amount":"9067"},{"Name":"Priya Das","Email":"priya.das317@example.com","Rent Amount":"18903"},{"Name":"Nikhil Yadav","Email":"nikhil.yadav318@example.com","Rent Amount":"11102"},{"Name":"Rahul Kapoor","Email":"rahul.kapoor319@example.com","Rent Amount":"28751"},{"Name":"Karthik Joshi","Email":"karthik.joshi320@example.com","Rent Amount":"26483"},{"Name":"Karthik Gupta","Email":"karthik.gupta321@example.com","Rent Amount":"17686"},{"Name":"Manoj Sharma","Email":"manoj.sharma322@example.com","Rent Amount":"11804"},{"Name":"Divya Das","Email":"divya.das323@example.com","Rent Amount":"25586"},{"Name":"Divya Yadav","Email":"divya.yadav324@example.com","Rent Amount":"28819"},{"Name":"Deepa Kumar","Email":"deepa.kumar325@example.com","Rent Amount":"16851"},{"Name":"Isha Reddy","Email":"isha.reddy326@example.com","Rent Amount":"18448"},{"Name":"Pooja Jain","Email":"pooja.jain327@example.com","Rent Amount":"29876"},{"Name":"Varun Kumar","Email":"varun.kumar328@example.com","Rent Amount":"25166"},{"Name":"Nikhil Gupta","Email":"nikhil.gupta329@example.com","Rent Amount":"12985"},{"Name":"Vikram Joshi","Email":"vikram.joshi330@example.com","Rent Amount":"27078"},{"Name":"Priya Nair","Email":"priya.nair331@example.com","Rent Amount":"29460"},{"Name":"Amit Singh","Email":"amit.singh332@example.com","Rent Amount":"26711"},{"Name":"Anjali Iyer","Email":"anjali.iyer333@example.com","Rent Amount":"23008"},{"Name":"Karthik Patel","Email":"karthik.patel334@example.com","Rent Amount":"23055"},{"Name":"Varun Agarwal","Email":"varun.agarwal335@example.com","Rent Amount":"29994"},{"Name":"Rohan Pillai","Email":"rohan.pillai336@example.com","Rent Amount":"15713"},{"Name":"Nikhil Mehta","Email":"nikhil.mehta337@example.com","Rent Amount":"28376"},{"Name":"Vikram Pillai","Email":"vikram.pillai338@example.com","Rent Amount":"25623"},{"Name":"Meera Patel","Email":"meera.patel339@example.com","Rent Amount":"15209"},{"Name":"Karthik Das","Email":"karthik.das340@example.com","Rent Amount":"29795"},{"Name":"Divya Verma","Email":"divya.verma341@example.com","Rent Amount":"20217"},{"Name":"Anjali Yadav","Email":"anjali.yadav342@example.com","Rent Amount":"20675"},{"Name":"Rahul Kumar","Email":"rahul.kumar343@example.com","Rent Amount":"26140"},{"Name":"Pooja Agarwal","Email":"pooja.agarwal344@example.com","Rent Amount":"23211"},{"Name":"Amit Gupta","Email":"amit.gupta345@example.com","Rent Amount":"27621"},{"Name":"Deepa Sharma","Email":"deepa.sharma346@example.com","Rent Amount":"23804"},{"Name":"Meera Agarwal","Email":"meera.agarwal347@example.com","Rent Amount":"8363"},{"Name":"Nikhil Kapoor","Email":"nikhil.kapoor348@example.com","Rent Amount":"15143"},{"Name":"Rohan Pillai","Email":"rohan.pillai349@example.com","Rent Amount":"26627"},{"Name":"Rohan Bansal","Email":"rohan.bansal350@example.com","Rent Amount":"28530"},{"Name":"Deepa Jain","Email":"deepa.jain351@example.com","Rent Amount":"29072"},{"Name":"Isha Kapoor","Email":"isha.kapoor352@example.com","Rent Amount":"23429"},{"Name":"Amit Kapoor","Email":"amit.kapoor353@example.com","Rent Amount":"16383"},{"Name":"Rahul Mishra","Email":"rahul.mishra354@example.com","Rent Amount":"14658"},{"Name":"Deepa Mishra","Email":"deepa.mishra355@example.com","Rent Amount":"26524"},{"Name":"Varun Singh","Email":"varun.singh356@example.com","Rent Amount":"29329"},{"Name":"Suresh Gupta","Email":"suresh.gupta357@example.com","Rent Amount":"25036"},{"Name":"Kavya Iyer","Email":"kavya.iyer358@example.com","Rent Amount":"11973"},{"Name":"Arjun Kapoor","Email":"arjun.kapoor359@example.com","Rent Amount":"9275"},{"Name":"Meera Gupta","Email":"meera.gupta360@example.com","Rent Amount":"22322"},{"Name":"Divya Agarwal","Email":"divya.agarwal361@example.com","Rent Amount":"27010"},{"Name":"Karthik Reddy","Email":"karthik.reddy362@example.com","Rent Amount":"18321"},{"Name":"Arjun Patel","Email":"arjun.patel363@example.com","Rent Amount":"13580"},{"Name":"Deepa Yadav","Email":"deepa.yadav364@example.com","Rent Amount":"20932"},{"Name":"Amit Joshi","Email":"amit.joshi365@example.com","Rent Amount":"10621"},{"Name":"Kavya Patel","Email":"kavya.patel366@example.com","Rent Amount":"8082"},{"Name":"Amit Agarwal","Email":"amit.agarwal367@example.com","Rent Amount":"17807"},{"Name":"Karthik Pillai","Email":"karthik.pillai368@example.com","Rent Amount":"10817"},{"Name":"Amit Pillai","Email":"amit.pillai369@example.com","Rent Amount":"15151"},{"Name":"Deepa Patel","Email":"deepa.patel370@example.com","Rent Amount":"23227"},{"Name":"Meera Mishra","Email":"meera.mishra371@example.com","Rent Amount":"8131"},{"Name":"Vikram Kapoor","Email":"vikram.kapoor372@example.com","Rent Amount":"19488"},{"Name":"Arjun Iyer","Email":"arjun.iyer373@example.com","Rent Amount":"22421"},{"Name":"Arjun Gupta","Email":"arjun.gupta374@example.com","Rent Amount":"16687"},{"Name":"Amit Kapoor","Email":"amit.kapoor375@example.com","Rent Amount":"17975"},{"Name":"Sneha Mehta","Email":"sneha.mehta376@example.com","Rent Amount":"26100"},{"Name":"Manoj Jain","Email":"manoj.jain377@example.com","Rent Amount":"28558"},{"Name":"Pooja Das","Email":"pooja.das378@example.com","Rent Amount":"28250"},{"Name":"Amit Patel","Email":"amit.patel379@example.com","Rent Amount":"19664"},{"Name":"Vikram Nair","Email":"vikram.nair380@example.com","Rent Amount":"23951"},{"Name":"Sneha Agarwal","Email":"sneha.agarwal381@example.com","Rent Amount":"14586"},{"Name":"Priya Jain","Email":"priya.jain382@example.com","Rent Amount":"28616"},{"Name":"Priya Sharma","Email":"priya.sharma383@example.com","Rent Amount":"13087"},{"Name":"Isha Sharma","Email":"isha.sharma384@example.com","Rent Amount":"22574"},{"Name":"Isha Bansal","Email":"isha.bansal385@example.com","Rent Amount":"10566"},{"Name":"Neha Iyer","Email":"neha.iyer386@example.com","Rent Amount":"15090"},{"Name":"Isha Reddy","Email":"isha.reddy387@example.com","Rent Amount":"18536"},{"Name":"Neha Sharma","Email":"neha.sharma388@example.com","Rent Amount":"29977"},{"Name":"Amit Gupta","Email":"amit.gupta389@example.com","Rent Amount":"28069"},{"Name":"Sneha Bansal","Email":"sneha.bansal390@example.com","Rent Amount":"14391"},{"Name":"Divya Singh","Email":"divya.singh391@example.com","Rent Amount":"29181"},{"Name":"Anjali Gupta","Email":"anjali.gupta392@example.com","Rent Amount":"8055"},{"Name":"Sneha Iyer","Email":"sneha.iyer393@example.com","Rent Amount":"19132"},{"Name":"Manoj Mishra","Email":"manoj.mishra394@example.com","Rent Amount":"16832"},{"Name":"Amit Yadav","Email":"amit.yadav395@example.com","Rent Amount":"27159"},{"Name":"Priya Patel","Email":"priya.patel396@example.com","Rent Amount":"12744"},{"Name":"Varun Pillai","Email":"varun.pillai397@example.com","Rent Amount":"16169"},{"Name":"Manoj Chopra","Email":"manoj.chopra398@example.com","Rent Amount":"17742"},{"Name":"Pooja Reddy","Email":"pooja.reddy399@example.com","Rent Amount":"28726"},{"Name":"Vikram Gupta","Email":"vikram.gupta400@example.com","Rent Amount":"12752"},{"Name":"Suresh Sharma","Email":"suresh.sharma401@example.com","Rent Amount":"29385"},{"Name":"Deepa Agarwal","Email":"deepa.agarwal402@example.com","Rent Amount":"19934"},{"Name":"Rahul Yadav","Email":"rahul.yadav403@example.com","Rent Amount":"11485"},{"Name":"Rohan Singh","Email":"rohan.singh404@example.com","Rent Amount":"21499"},{"Name":"Arjun Yadav","Email":"arjun.yadav405@example.com","Rent Amount":"24159"},{"Name":"Neha Chopra","Email":"neha.chopra406@example.com","Rent Amount":"13065"},{"Name":"Rahul Kumar","Email":"rahul.kumar407@example.com","Rent Amount":"27910"},{"Name":"Priya Kumar","Email":"priya.kumar408@example.com","Rent Amount":"17744"},{"Name":"Karthik Chopra","Email":"karthik.chopra409@example.com","Rent Amount":"8203"},{"Name":"Anjali Singh","Email":"anjali.singh410@example.com","Rent Amount":"27538"},{"Name":"Deepa Kapoor","Email":"deepa.kapoor411@example.com","Rent Amount":"20766"},{"Name":"Anjali Gupta","Email":"anjali.gupta412@example.com","Rent Amount":"21096"},{"Name":"Manoj Pillai","Email":"manoj.pillai413@example.com","Rent Amount":"21814"},{"Name":"Meera Mishra","Email":"meera.mishra414@example.com","Rent Amount":"10292"},{"Name":"Amit Chopra","Email":"amit.chopra415@example.com","Rent Amount":"29391"},{"Name":"Suresh Singh","Email":"suresh.singh416@example.com","Rent Amount":"26997"},{"Name":"Rohan Jain","Email":"rohan.jain417@example.com","Rent Amount":"29383"},{"Name":"Suresh Verma","Email":"suresh.verma418@example.com","Rent Amount":"19697"},{"Name":"Vikram Mehta","Email":"vikram.mehta419@example.com","Rent Amount":"26397"},{"Name":"Priya Das","Email":"priya.das420@example.com","Rent Amount":"28232"},{"Name":"Rahul Pillai","Email":"rahul.pillai421@example.com","Rent Amount":"28021"},{"Name":"Suresh Kumar","Email":"suresh.kumar422@example.com","Rent Amount":"16242"},{"Name":"Isha Patel","Email":"isha.patel423@example.com","Rent Amount":"25823"},{"Name":"Arjun Gupta","Email":"arjun.gupta424@example.com","Rent Amount":"12485"},{"Name":"Suresh Mehta","Email":"suresh.mehta425@example.com","Rent Amount":"24522"},{"Name":"Deepa Yadav","Email":"deepa.yadav426@example.com","Rent Amount":"10147"},{"Name":"Vikram Pillai","Email":"vikram.pillai427@example.com","Rent Amount":"11021"},{"Name":"Kavya Reddy","Email":"kavya.reddy428@example.com","Rent Amount":"19813"},{"Name":"Arjun Gupta","Email":"arjun.gupta429@example.com","Rent Amount":"12024"},{"Name":"Arjun Iyer","Email":"arjun.iyer430@example.com","Rent Amount":"25967"},{"Name":"Priya Gupta","Email":"priya.gupta431@example.com","Rent Amount":"28913"},{"Name":"Suresh Mehta","Email":"suresh.mehta432@example.com","Rent Amount":"29908"},{"Name":"Varun Bansal","Email":"varun.bansal433@example.com","Rent Amount":"13669"},{"Name":"Karthik Yadav","Email":"karthik.yadav434@example.com","Rent Amount":"27758"},{"Name":"Anjali Mishra","Email":"anjali.mishra435@example.com","Rent Amount":"27825"},{"Name":"Neha Patel","Email":"neha.patel436@example.com","Rent Amount":"15093"},{"Name":"Divya Das","Email":"divya.das437@example.com","Rent Amount":"13317"},{"Name":"Deepa Kumar","Email":"deepa.kumar438@example.com","Rent Amount":"14478"},{"Name":"Karthik Iyer","Email":"karthik.iyer439@example.com","Rent Amount":"9946"},{"Name":"Neha Reddy","Email":"neha.reddy440@example.com","Rent Amount":"11120"},{"Name":"Meera Iyer","Email":"meera.iyer441@example.com","Rent Amount":"27652"},{"Name":"Arjun Reddy","Email":"arjun.reddy442@example.com","Rent Amount":"9123"},{"Name":"Anjali Kapoor","Email":"anjali.kapoor443@example.com","Rent Amount":"13242"},{"Name":"Deepa Sharma","Email":"deepa.sharma444@example.com","Rent Amount":"11306"},{"Name":"Amit Iyer","Email":"amit.iyer445@example.com","Rent Amount":"29463"},{"Name":"Pooja Jain","Email":"pooja.jain446@example.com","Rent Amount":"12273"},{"Name":"Rahul Agarwal","Email":"rahul.agarwal447@example.com","Rent Amount":"8033"},{"Name":"Karthik Yadav","Email":"karthik.yadav448@example.com","Rent Amount":"10498"},{"Name":"Kavya Verma","Email":"kavya.verma449@example.com","Rent Amount":"26698"},{"Name":"Neha Iyer","Email":"neha.iyer450@example.com","Rent Amount":"27504"},{"Name":"Meera Singh","Email":"meera.singh451@example.com","Rent Amount":"26741"},{"Name":"Priya Pillai","Email":"priya.pillai452@example.com","Rent Amount":"29373"},{"Name":"Amit Sharma","Email":"amit.sharma453@example.com","Rent Amount":"9008"},{"Name":"Amit Nair","Email":"amit.nair454@example.com","Rent Amount":"17492"},{"Name":"Karthik Yadav","Email":"karthik.yadav455@example.com","Rent Amount":"17753"},{"Name":"Rahul Mehta","Email":"rahul.mehta456@example.com","Rent Amount":"26863"},{"Name":"Rohan Bansal","Email":"rohan.bansal457@example.com","Rent Amount":"29328"},{"Name":"Nikhil Agarwal","Email":"nikhil.agarwal458@example.com","Rent Amount":"27832"},{"Name":"Amit Iyer","Email":"amit.iyer459@example.com","Rent Amount":"20264"},{"Name":"Neha Pillai","Email":"neha.pillai460@example.com","Rent Amount":"27199"},{"Name":"Nikhil Reddy","Email":"nikhil.reddy461@example.com","Rent Amount":"27573"},{"Name":"Manoj Sharma","Email":"manoj.sharma462@example.com","Rent Amount":"16199"},{"Name":"Nikhil Joshi","Email":"nikhil.joshi463@example.com","Rent Amount":"21742"},{"Name":"Neha Reddy","Email":"neha.reddy464@example.com","Rent Amount":"14204"},{"Name":"Sneha Iyer","Email":"sneha.iyer465@example.com","Rent Amount":"11254"},{"Name":"Priya Nair","Email":"priya.nair466@example.com","Rent Amount":"21193"},{"Name":"Divya Bansal","Email":"divya.bansal467@example.com","Rent Amount":"17737"},{"Name":"Rahul Nair","Email":"rahul.nair468@example.com","Rent Amount":"24443"},{"Name":"Karthik Patel","Email":"karthik.patel469@example.com","Rent Amount":"20754"},{"Name":"Isha Agarwal","Email":"isha.agarwal470@example.com","Rent Amount":"8017"},{"Name":"Priya Chopra","Email":"priya.chopra471@example.com","Rent Amount":"17268"},{"Name":"Rohan Gupta","Email":"rohan.gupta472@example.com","Rent Amount":"25035"},{"Name":"Varun Kapoor","Email":"varun.kapoor473@example.com","Rent Amount":"25410"},{"Name":"Pooja Gupta","Email":"pooja.gupta474@example.com","Rent Amount":"26266"},{"Name":"Kavya Joshi","Email":"kavya.joshi475@example.com","Rent Amount":"16310"},{"Name":"Arjun Sharma","Email":"arjun.sharma476@example.com","Rent Amount":"19263"},{"Name":"Neha Sharma","Email":"neha.sharma477@example.com","Rent Amount":"24194"},{"Name":"Vikram Bansal","Email":"vikram.bansal478@example.com","Rent Amount":"22062"},{"Name":"Vikram Kapoor","Email":"vikram.kapoor479@example.com","Rent Amount":"20076"},{"Name":"Vikram Mehta","Email":"vikram.mehta480@example.com","Rent Amount":"11928"},{"Name":"Neha Mehta","Email":"neha.mehta481@example.com","Rent Amount":"13744"},{"Name":"Neha Gupta","Email":"neha.gupta482@example.com","Rent Amount":"10074"},{"Name":"Kavya Jain","Email":"kavya.jain483@example.com","Rent Amount":"21202"},{"Name":"Suresh Iyer","Email":"suresh.iyer484@example.com","Rent Amount":"13974"},{"Name":"Nikhil Jain","Email":"nikhil.jain485@example.com","Rent Amount":"29364"},{"Name":"Priya Joshi","Email":"priya.joshi486@example.com","Rent Amount":"24453"},{"Name":"Priya Reddy","Email":"priya.reddy487@example.com","Rent Amount":"28979"},{"Name":"Karthik Yadav","Email":"karthik.yadav488@example.com","Rent Amount":"21997"},{"Name":"Varun Kumar","Email":"varun.kumar489@example.com","Rent Amount":"18842"},{"Name":"Meera Kumar","Email":"meera.kumar490@example.com","Rent Amount":"20290"},{"Name":"Varun Singh","Email":"varun.singh491@example.com","Rent Amount":"25377"},{"Name":"Nikhil Kapoor","Email":"nikhil.kapoor492@example.com","Rent Amount":"19633"},{"Name":"Pooja Gupta","Email":"pooja.gupta493@example.com","Rent Amount":"25593"},{"Name":"Anjali Mehta","Email":"anjali.mehta494@example.com","Rent Amount":"24346"},{"Name":"Rahul Chopra","Email":"rahul.chopra495@example.com","Rent Amount":"22369"},{"Name":"Nikhil Verma","Email":"nikhil.verma496@example.com","Rent Amount":"25734"},{"Name":"Karthik Pillai","Email":"karthik.pillai497@example.com","Rent Amount":"9376"},{"Name":"Isha Reddy","Email":"isha.reddy498@example.com","Rent Amount":"8120"},{"Name":"Deepa Mishra","Email":"deepa.mishra499@example.com","Rent Amount":"17871"}];
+
+// mutable rent map: email -> rent
+const rentMap = {};
+TENANTS.forEach(t => { rentMap[t.Email] = t['Rent Amount']; });
+
+let filtered = [...TENANTS];
+let activeIndex = 0;
+let previewIndex = 0;
+
+const COLORS = ['#c84b2f','#2d7a4f','#1a5fb4','#9b59b6','#e67e22','#16a085','#8e44ad','#c0392b','#27ae60','#2980b9'];
+function colorFor(name) { let h=0; for(let c of name) h=(h*31+c.charCodeAt(0))%COLORS.length; return COLORS[h]; }
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+function getField(id) { return document.getElementById(id).value; }
+
+function fillTemplate(tenant) {
+  let tpl = getField('emailTemplate');
+  const rentVal = rentMap[tenant.Email] || tenant['Rent Amount'];
+  const vars = {
+    name: tenant.Name,
+    rent: Number(rentVal).toLocaleString('en-IN'),
+    email: tenant.Email,
+    month: getField('rentMonth'),
+    year: getField('rentYear'),
+    dueDate: getField('dueDate'),
+    lateFee: getField('lateFee'),
+    company: getField('companyName'),
+    sender: getField('senderName'),
+    phone: getField('contactPhone'),
+    contactEmail: getField('contactEmail')
+  };
+  for (const [k,v] of Object.entries(vars)) {
+    tpl = tpl.split(`{{${k}}}`).join(v);
+  }
+  return tpl;
+}
+
+function fillSubject(tenant) {
+  let subj = getField('emailSubject');
+  const vars = {
+    name: tenant.Name,
+    month: getField('rentMonth'),
+    year: getField('rentYear')
+  };
+  for (const [k,v] of Object.entries(vars)) {
+    subj = subj.split(`{{${k}}}`).join(v);
+  }
+  return subj;
+}
+
+function renderList() {
+  const list = document.getElementById('tenantList');
+  list.innerHTML = '';
+  filtered.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'tenant-item' + (i === activeIndex ? ' active' : '');
+    div.innerHTML = `
+      <div class="avatar" style="background:${colorFor(t.Name)}">${initials(t.Name)}</div>
+      <div class="tenant-info">
+        <div class="tenant-name">${t.Name}</div>
+        <div class="tenant-email">${t.Email}</div>
+      </div>
+      <div class="rent-tag">₹${Number(rentMap[t.Email]).toLocaleString('en-IN')}</div>
+    `;
+    div.onclick = () => { activeIndex = i; previewIndex = i; renderList(); refreshPreview(); };
+    list.appendChild(div);
+  });
+  document.getElementById('countBadge').textContent = filtered.length;
+}
+
+function filterList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  filtered = TENANTS.filter(t => t.Name.toLowerCase().includes(q) || t.Email.toLowerCase().includes(q));
+  activeIndex = 0;
+  previewIndex = 0;
+  renderList();
+  refreshPreview();
+}
+
+function refreshPreview() {
+  if (!filtered.length) return;
+  const t = filtered[previewIndex] || filtered[0];
+  document.getElementById('pvTo').textContent = `${t.Name} <${t.Email}>`;
+  document.getElementById('pvSubject').textContent = fillSubject(t);
+  document.getElementById('pvBody').textContent = fillTemplate(t);
+  document.getElementById('previewLabel').textContent = `Tenant ${previewIndex+1} of ${filtered.length}`;
+}
+
+function prevTenant() {
+  if (previewIndex > 0) { previewIndex--; activeIndex = previewIndex; renderList(); refreshPreview(); }
+}
+function nextTenant() {
+  if (previewIndex < filtered.length-1) { previewIndex++; activeIndex = previewIndex; renderList(); refreshPreview(); }
+}
+
+function resetTemplate() {
+  document.getElementById('emailTemplate').value = `Dear {{name}},\n\nWe hope this message finds you well.\n\nThis is a friendly reminder that your rent payment for the month of {{month}} {{year}} is due.\n\n  Amount Due: ₹{{rent}}\n  Due Date:   {{dueDate}}\n  Late Fee:   {{lateFee}}\n\nPlease ensure timely payment to avoid any inconvenience. You may transfer the amount to our designated bank account or pay at our office.\n\nFor any queries regarding your payment or tenancy, please feel free to reach us:\n  📧 {{contactEmail}}\n  📞 {{phone}}\n\nThank you for being a valued tenant with {{company}}.\n\nWarm regards,\n{{sender}}\n{{company}}`;
+  refreshPreview();
+}
+
+function buildCSV() {
+  const rows = [['To','Subject','Body']];
+  TENANTS.forEach(t => {
+    const body = fillTemplate(t).replace(/"/g, '""');
+    const subj = fillSubject(t).replace(/"/g, '""');
+    const to = `${t.Name} <${t.Email}>`.replace(/"/g, '""');
+    rows.push([`"${to}"`,`"${subj}"`,`"${body}"`]);
+  });
+  return rows.map(r => r.join(',')).join('\n');
+}
+
+function downloadAll() {
+  const csv = buildCSV();
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'bulk_rent_emails.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Downloaded bulk_rent_emails.csv');
+}
+
+async function sendBulkEmail() {
+  const payload = {
+    company: getField('companyName'),
+    sender: getField('senderName'),
+    contactEmail: getField('contactEmail'),
+    contactPhone: getField('contactPhone'),
+    emailSubject: getField('emailSubject'),
+    rentMonth: getField('rentMonth'),
+    rentYear: getField('rentYear'),
+    dueDate: getField('dueDate'),
+    lateFee: getField('lateFee'),
+    emailTemplate: getField('emailTemplate'),
+    tenants: TENANTS,
+  };
+
+  try {
+    showToast('📨 Sending bulk email, please wait...');
+    const response = await fetch('/send-bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Failed to send bulk email.');
+    }
+    showToast(`✅ Sent ${result.sent} of ${result.total} emails.`);
+  } catch (error) {
+    console.error(error);
+    showToast(`⚠️ Email send failed: ${error.message}`);
+  }
+}
+
+function openBulkPreview() {
+  const lines = TENANTS.slice(0, 10).map((t,i) => {
+    return `── Email ${i+1}: ${t.Name} ──\nTO: ${t.Email}\nSUBJECT: ${fillSubject(t)}\n\n${fillTemplate(t)}\n`;
+  }).join('\n' + '─'.repeat(60) + '\n\n');
+  document.getElementById('bulkPreviewContent').textContent = lines + `\n... and ${TENANTS.length - 10} more. Download CSV to get all ${TENANTS.length} emails.`;
+  document.getElementById('bulkModal').classList.add('open');
+}
+function closeModal() { document.getElementById('bulkModal').classList.remove('open'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// init
+renderList();
+refreshPreview();
+</script>
+</body>
+</html>
